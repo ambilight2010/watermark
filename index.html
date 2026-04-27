@@ -1,322 +1,97 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <title>SafeMark - Auto Fit</title>
-    <style>
-        :root {
-            --accent: #0066cc;
-            --bg-body: #ecedf0;
-            --bg-card: #fbfbfd;
-            --text-main: #1d1d1f;
-            --border: #d2d2d7;
-            --safe-bottom: env(safe-area-inset-bottom, 20px);
-        }
-
-        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-        
-        body {
-            margin: 0; padding: 0; 
-            font-family: -apple-system, "PingFang SC", "Source Han Sans CN", sans-serif;
-            background: var(--bg-body); color: var(--text-main);
-            height: 100dvh; width: 100vw;
-            display: flex; overflow: hidden;
-        }
-
-        #app { display: flex; width: 100%; height: 100%; flex-direction: row; }
-
-        @media (max-width: 850px) {
-            #app { flex-direction: column-reverse; } 
-            .sidebar { 
-                width: 100% !important; max-height: 55dvh; 
-                border-right: none !important; border-top: 1px solid var(--border); 
-                box-shadow: 0 -10px 20px rgba(0,0,0,0.05);
-                border-radius: 20px 20px 0 0; 
-                padding: 24px 20px calc(20px + var(--safe-bottom)) 20px !important;
-            }
-            .brand { display: none; }
-            .mobile-handle { width: 40px; height: 5px; background: #e5e5e7; border-radius: 3px; margin: -10px auto 15px auto; display: block; }
-        }
-
-        .sidebar {
-            width: 320px; background: var(--bg-card); border-right: 1px solid var(--border);
-            padding: 24px; display: flex; flex-direction: column; gap: 14px; 
-            overflow-y: auto; z-index: 999;
-        }
-        
-        .brand h1 { margin: 0; font-size: 22px; font-weight: 700; color: var(--accent); }
-        .control-group { display: flex; flex-direction: column; gap: 4px; }
-        .control-header { display: flex; justify-content: space-between; font-size: 11px; font-weight: 600; color: #86868b; }
-        .control-value { color: var(--accent); font-family: ui-monospace, monospace; }
-
-        .upload-btn {
-            position: relative; padding: 12px; background: var(--accent); border-radius: 10px;
-            text-align: center; color: white; font-weight: 600; font-size: 14px; cursor: pointer;
-        }
-        input[type="file"] { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; }
-
-        input[type="text"], select {
-            padding: 10px; border: 1px solid var(--border); border-radius: 8px; font-size: 14px; outline: none; width: 100%;
-            background: #fff; appearance: none; -webkit-appearance: none; color: #1d1d1f;
-        }
-        select {
-            background-image: url("data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22292.4%22%20height%3D%22292.4%22%3E%3Cpath%20fill%3D%22%23007CB2%22%20d%3D%22M287%2069.4a17.6%2017.6%200%200%200-13-5.4H18.4c-5%200-9.3%201.8-12.9%205.4A17.6%2017.6%200%200%200%200%2082.2c0%205%201.8%209.3%205.4%2012.9l128%20127.9c3.6%203.6%207.8%205.4%2012.8%205.4s9.2-1.8%2012.8-5.4L287%2095c3.5-3.5%205.4-7.8%205.4-12.8%200-5-1.9-9.2-5.5-12.8z%22%2F%3E%3C%2Fsvg%3E");
-            background-repeat: no-repeat; background-position: right 10px center; background-size: 10px auto;
-        }
-
-        .viewport-container { 
-            flex: 1; position: relative; display: flex; align-items: center; justify-content: center; 
-            overflow: hidden; background: #dcdde1; transition: background 0.2s, border 0.2s;
-        }
-        .drag-active {
-            background-color: #e8e9ee !important;
-            box-shadow: inset 0 0 0 4px var(--accent);
-        }
-        .drag-active::after {
-            content: "松手上传图片";
-            position: absolute; font-size: 20px; font-weight: 600; color: var(--accent);
-            pointer-events: none;
-        }
-
-        #viewport { width: 100%; height: 100%; position: relative; }
-        .canvas-wrapper { position: absolute; transform-origin: 0 0; will-change: transform; box-shadow: 0 20px 60px rgba(0,0,0,0.12); display: none; }
-        canvas { display: block; background: #fff; }
-        
-        .float-ctrl { 
-            position: absolute; bottom: calc(20px + var(--safe-bottom)); left: 50%; transform: translateX(-50%); 
-            display: flex; gap: 6px; padding: 6px; background: rgba(255,255,255,0.85); 
-            backdrop-filter: blur(20px); border-radius: 14px; border: 1px solid rgba(0,0,0,0.08); opacity: 0; z-index: 1000;
-        }
-        .fc-btn { padding: 8px 14px; border: none; background: transparent; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; }
-
-        input[type="range"] { -webkit-appearance: none; width: 100%; background: transparent; }
-        input[type="range"]::-webkit-slider-runnable-track { height: 4px; background: #e5e5e7; border-radius: 2px; }
-        input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; height: 20px; width: 20px; border-radius: 50%; background: #fff; border: 1px solid #d2d2d7; margin-top: -8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
-
-        .actions { display: grid; grid-template-columns: 1fr 1.5fr; gap: 12px; margin-top: 10px; }
-        .btn { padding: 14px; border: none; border-radius: 12px; font-weight: 600; font-size: 14px; cursor: pointer; }
-        .btn-primary { background: #1d1d1f; color: white; }
-        .btn-secondary { background: #e8e8ed; color: #424245; }
-    </style>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src data: blob: 'self'; connect-src 'none'; font-src data: 'self';">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>SafeMark</title>
+  <link rel="stylesheet" href="/src/style.css">
 </head>
 <body>
-
 <div id="app">
-    <div class="sidebar">
-        <div class="mobile-handle"></div>
-        <div class="brand"><h1>SafeMark</h1></div>
-        <label class="upload-btn"><span>📂 上传图片</span><input type="file" id="f" accept="image/*"></label>
-        <div class="control-group"><div class="control-header">水印内容</div><input type="text" id="t" placeholder="输入文字..."></div>
-        
-        <div class="control-group">
-            <div class="control-header">排列方式</div>
-            <select id="lay">
-                <option value="grid">整齐对齐 (全局旋转)</option>
-                <option value="stagger">交错分布 (全局旋转)</option>
-                <option value="local-grid">局部旋转 (整齐平铺)</option>
-                <option value="local-stagger">局部旋转 (交错平铺)</option>
-            </select>
-        </div>
+  <div class="sidebar">
+    <div class="mobile-handle"></div>
+    <div class="brand"><h1>SafeMark</h1></div>
 
-        <div class="control-group">
-            <div class="control-header">字体选择（注意是否商用安全）</div>
-            <select id="ft">
-                <option value='"Source Han Sans SC", "Noto Sans SC", "PingFang SC", sans-serif, system-ui, -apple-system'>无衬线黑体（思源 / 苹方）</option>
-                <option value='"Source Han Serif SC", "Noto Serif SC", serif, system-ui, -apple-system'>有衬线宋体（思源宋体）</option>
-                <option value='"LXGW WenKai", "cwTeX Q Kai", "AR PL New Kai", "STKaiti", "Kaiti SC", system-ui, -apple-system'>经典楷体</option>
-            </select>
-        </div>
+    <label class="upload-btn">
+      <span>📂 上传图片</span>
+      <input type="file" id="f" accept="image/*">
+    </label>
 
-        <div class="control-group"><div class="control-header">字号 <span class="control-value" id="v-s"></span></div><input type="range" id="s" min="10" max="600"></div>
-        <div class="control-group"><div class="control-header">透明度 <span class="control-value" id="v-o"></span></div><input type="range" id="o" min="0.05" max="1" step="0.05"></div>
-        <div class="control-group"><div class="control-header">旋转角度 <span class="control-value" id="v-r"></span></div><input type="range" id="r" min="-90" max="90"></div>
-        <div class="control-group"><div class="control-header">密度 <span class="control-value" id="v-g"></span></div><input type="range" id="g" min="1" max="5" step="0.1"></div>
-        <div class="control-group"><div class="control-header">颜色</div><input type="color" id="c" style="height:36px; width:100%; border-radius:8px; padding:2px; background:#fff; border:1px solid #d2d2d7;"></div>
-        
-        <div class="actions">
-            <button class="btn btn-secondary" id="resetBtn">重置参数</button>
-            <button class="btn btn-primary" id="d">保存到相册</button>
-        </div>
+    <div class="control-group">
+      <div class="control-header">水印文字</div>
+      <input type="text" id="t" placeholder="输入水印文字..." spellcheck="false">
     </div>
 
-    <div class="viewport-container" id="vp-container">
-        <div id="welcome" style="color:#86868b; text-align:center; position:absolute; z-index:1;">
-            📷 拖入图片 或 点击上传<br>开始制作
-        </div>
-        <div id="viewport"><div class="canvas-wrapper" id="wrapper"><canvas id="v"></canvas></div></div>
-        <div class="float-ctrl" id="floatCtrl">
-            <button class="fc-btn" id="z-out">－</button>
-            <button class="fc-btn" id="z-reset">复位</button>
-            <button class="fc-btn" id="z-in">＋</button>
-        </div>
+    <div class="control-group">
+      <div class="control-header">排列方式</div>
+      <select id="lay">
+        <option selected value="local-grid">整齐平铺</option>
+        <option value="grid">整齐对齐</option>
+        <option value="stagger">交错分布</option>
+        <option value="local-stagger">交错平铺</option>
+      </select>
     </div>
+
+    <div class="control-group">
+      <div class="control-header">字体</div>
+      <select id="ft">
+        <option selected value='"Source Han Sans SC","Noto Sans SC","PingFang SC",sans-serif,system-ui,-apple-system'>无衬线黑体（思源/苹方）</option>
+        <option value='"Source Han Serif SC","Noto Serif SC",serif,system-ui,-apple-system'>有衬线宋体（思源宋体）</option>
+        <option value='"LXGW WenKai","cwTeX Q Kai","AR PL New Kai","STKaiti","Kaiti SC",sans-serif'>经典楷体</option>
+      </select>
+    </div>
+
+    <div class="control-group">
+      <div class="control-header">字号 <span class="control-value" id="v-s"></span></div>
+      <input type="range" id="s" min="16" max="600" value="60">
+    </div>
+
+    <div class="control-group">
+      <div class="control-header">透明度 <span class="control-value" id="v-o"></span></div>
+      <input type="range" id="o" min="0.05" max="1" step="0.05" value="0.2">
+    </div>
+
+    <div class="control-group">
+      <div class="control-header">旋转角度 <span class="control-value" id="v-r"></span></div>
+      <input type="range" id="r" min="-90" max="90" value="-25">
+    </div>
+
+    <div class="control-group">
+      <div class="control-header">密度 <span class="control-value" id="v-g"></span></div>
+      <input type="range" id="g" min="1" max="5" step="0.1" value="2.5">
+    </div>
+
+    <div class="control-group">
+      <div class="control-header">颜色</div>
+      <div class="color-wrap">
+        <input type="color" id="c" value="#000000">
+      </div>
+    </div>
+
+    <div class="actions">
+      <button class="btn btn-secondary" id="resetBtn">重置参数</button>
+      <button class="btn btn-primary" id="d">保存到相册</button>
+    </div>
+  </div>
+
+  <div class="viewport-container" id="vp-container">
+    <div class="welcome" id="welcome">
+      <span class="welcome-text">📷 拖入图片、点击上传或直接粘贴</span>
+      <p class="welcome-hint">图片完全在本地浏览器处理，绝不上传任何服务器，保护您的隐私安全。</p>
+    </div>
+    <div id="viewport">
+      <div class="canvas-wrapper" id="wrapper">
+        <canvas id="v"></canvas>
+      </div>
+    </div>
+    <div class="float-ctrl" id="floatCtrl">
+      <button class="fc-btn" id="z-out" title="缩小">−</button>
+      <button class="fc-btn" id="z-reset" title="适应屏幕">适应</button>
+      <button class="fc-btn" id="z-in" title="放大">+</button>
+    </div>
+  </div>
 </div>
-
-<script>
-    const el = id => document.getElementById(id);
-    const v = el('v'), ctx = v.getContext('2d'), wrapper = el('wrapper'), vpContainer = el('vp-container');
-    const STORAGE_KEY = 'safemark_pro_final_v10';
-    
-    const DEFAULTS = { 
-        t: "仅供业务办理使用", s: "60", o: "0.2", r: "-25", g: "2.5", c: "#000000", 
-        ft: '"PingFang SC", "Source Han Sans CN", sans-serif', lay: 'local-stagger' 
-    };
-    
-    let img = null, originalFileName = "safemark", target = { scale: 1, x: 0, y: 0 }, current = { scale: 1, x: 0, y: 0 }, isDrag = false, startPos = {x:0, y:0}, isDrawing = false;
-
-    // 拖拽相关
-    const preventDefaults = e => { e.preventDefault(); e.stopPropagation(); };
-    ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(ev => vpContainer.addEventListener(ev, preventDefaults, false));
-    vpContainer.addEventListener('dragover', () => vpContainer.classList.add('drag-active'), false);
-    vpContainer.addEventListener('dragleave', () => vpContainer.classList.remove('drag-active'), false);
-    vpContainer.addEventListener('drop', e => {
-        vpContainer.classList.remove('drag-active');
-        if(e.dataTransfer.files.length > 0) handleFile(e.dataTransfer.files[0]);
-    }, false);
-
-    function requestDraw() { if (!isDrawing && img) { isDrawing = true; requestAnimationFrame(draw); } }
-
-    function draw() {
-        if(!img) { isDrawing = false; return; }
-        v.width = img.width; v.height = img.height;
-        ctx.drawImage(img, 0, 0);
-        
-        const fs = parseInt(el('s').value);
-        ctx.font = `600 ${fs}px ${el('ft').value}`;
-        ctx.fillStyle = el('c').value;
-        ctx.globalAlpha = parseFloat(el('o').value);
-        ctx.textBaseline = 'middle';
-        ctx.textAlign = 'center';
-        
-        const text = el('t').value || " ";
-        const tw = ctx.measureText(text).width;
-        const gap = parseFloat(el('g').value);
-        const rad = parseInt(el('r').value) * Math.PI / 180;
-        const mode = el('lay').value;
-        const isLocal = mode.startsWith('local');
-        const isStagger = mode.includes('stagger');
-        const stepX = Math.max(tw * gap, tw + 10); 
-        const stepY = Math.max(fs * gap * 3.5, fs * 2); 
-
-        if (!isLocal) {
-            const diag = Math.sqrt(v.width**2 + v.height**2);
-            ctx.save();
-            ctx.translate(v.width/2, v.height/2);
-            ctx.rotate(rad);
-            ctx.translate(-v.width/2, -v.height/2);
-            for (let x = -diag/2; x < v.width + diag/2; x += stepX) {
-                for (let y = -diag/2; y < v.height + diag/2; y += stepY) {
-                    let ox = (isStagger && Math.round(y/stepY)%2!==0) ? stepX/2 : 0;
-                    ctx.fillText(text, x + ox, y);
-                }
-            }
-            ctx.restore();
-        } else {
-            for (let x = 0; x < v.width + stepX; x += stepX) {
-                for (let y = 0; y < v.height + stepY; y += stepY) {
-                    let ox = (isStagger && Math.round(y/stepY)%2!==0) ? stepX/2 : 0;
-                    ctx.save();
-                    ctx.translate(x + ox, y);
-                    ctx.rotate(rad);
-                    ctx.fillText(text, 0, 0);
-                    ctx.restore();
-                }
-            }
-        }
-        isDrawing = false;
-    }
-
-    const handleFile = file => {
-        if(!file || !file.type.startsWith('image/')) return;
-        originalFileName = file.name.replace(/\.[^/.]+$/, "");
-        const reader = new FileReader();
-        reader.onload = ev => {
-            const tempImg = new Image();
-            tempImg.onload = () => {
-                img = tempImg; 
-                el('welcome').style.display='none'; 
-                wrapper.style.display='block';
-                el('floatCtrl').style.opacity='1'; 
-                
-                requestDraw(); // 先绘制，确保 canvas 尺寸被撑开
-                
-                // 修复核心：使用 setTimeout 确保在 DOM 渲染更新后再执行复位计算
-                setTimeout(() => {
-                    resetView(true); // true 代表瞬间到位，无动画
-                }, 20);
-            };
-            tempImg.src = ev.target.result;
-        };
-        reader.readAsDataURL(file);
-    };
-
-    window.resetView = (instant = false) => {
-        if(!img) return;
-        const vw = vpContainer.clientWidth, vh = vpContainer.clientHeight;
-        const padding = 40;
-        // 计算缩放比例：适应屏幕 (Fit)
-        const r = Math.min((vw - padding)/img.width, (vh - padding)/img.height);
-        target.scale = Math.min(r, 1.0); // 这里的 1.0 限制图片不会放大超过原图大小
-        target.x = (vw - img.width * target.scale) / 2;
-        target.y = (vh - img.height * target.scale) / 2;
-        
-        if(instant) {
-            current = {...target};
-            // 立即强制应用一次 transform，避免画面跳动
-            wrapper.style.transform = `translate3d(${current.x}px, ${current.y}px, 0) scale(${current.scale})`;
-        }
-    };
-
-    function ticker() {
-        const lerp = 0.2; // 缓动系数
-        current.scale += (target.scale - current.scale) * lerp;
-        current.x += (target.x - current.x) * lerp;
-        current.y += (target.y - current.y) * lerp;
-        
-        // 只有当差异足够大时才更新 DOM，节省性能
-        if (Math.abs(target.scale - current.scale) > 0.0001 || Math.abs(target.x - current.x) > 0.1) {
-            wrapper.style.transform = `translate3d(${current.x}px, ${current.y}px, 0) scale(${current.scale})`;
-        }
-        requestAnimationFrame(ticker);
-    }
-    ticker();
-
-    const getPos = e => e.touches ? {x:e.touches[0].clientX, y:e.touches[0].clientY} : {x:e.clientX, y:e.clientY};
-    const onStart = e => { if(!img || e.target === vpContainer) return; isDrag = true; const p = getPos(e); startPos = {x:p.x - target.x, y:p.y - target.y}; };
-    
-    vpContainer.addEventListener('mousedown', onStart);
-    window.addEventListener('mousemove', e => { if(!isDrag) return; const p = getPos(e); target.x = p.x - startPos.x; target.y = p.y - startPos.y; });
-    window.addEventListener('mouseup', () => isDrag = false);
-    
-    vpContainer.addEventListener('touchstart', onStart, {passive: false});
-    window.addEventListener('touchmove', e => { if(!isDrag) return; e.preventDefault(); const p = getPos(e); target.x = p.x - startPos.x; target.y = p.y - startPos.y; }, {passive: false});
-    window.addEventListener('touchend', () => isDrag = false);
-
-    const btnClick = (id, fn) => el(id).addEventListener('click', e => { e.preventDefault(); fn(); });
-    btnClick('z-in', () => target.scale *= 1.2); 
-    btnClick('z-out', () => target.scale /= 1.2);
-    btnClick('z-reset', () => resetView());
-    btnClick('resetBtn', () => { if(confirm('重置所有参数？')) { localStorage.removeItem(STORAGE_KEY); Object.keys(DEFAULTS).forEach(k => el(k).value = DEFAULTS[k]); refresh(false); }});
-
-    function refresh(save = true) {
-        ['s','o','r','g'].forEach(k => el(`v-${k}`).innerText = el(k).value);
-        if(save) {
-            const data = {}; Object.keys(DEFAULTS).forEach(k => data[k] = el(k).value);
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-        }
-        requestDraw(); 
-    }
-
-    ['t','s','o','r','g','c','ft','lay'].forEach(id => el(id).addEventListener('input', () => refresh(true)));
-    el('f').onchange = e => handleFile(e.target.files[0]);
-    btnClick('d', () => { if(!img) return; const link = document.createElement('a'); link.download = `${originalFileName}_safe.png`; link.href = v.toDataURL('image/png', 0.9); link.click(); });
-
-    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
-    const config = { ...DEFAULTS, ...saved };
-    Object.keys(config).forEach(k => { if(el(k)) el(k).value = config[k]; });
-    refresh(false);
-    window.addEventListener('resize', () => setTimeout(resetView, 100));
-</script>
+<script type="module" src="/src/main.js"></script>
 </body>
 </html>
